@@ -1,7 +1,7 @@
 mod utils;
 
-use instant::Instant;
 use nanorand::{Rng, WyRand};
+use web_time::Instant;
 
 use posh::{gl, sl, Block, BlockDom, Gl, Sl, Uniform, UniformDom};
 
@@ -311,13 +311,13 @@ const FLOOR_SIZE: glam::Vec3 = glam::vec3(200.0, 5.0, 100.0);
 impl Default for Camera<Gl> {
     fn default() -> Self {
         Self {
-            world_to_eye: glam::Mat4::look_at_rh(
+            world_to_eye: glam::camera::rh::view::look_at_mat4(
                 CAMERA_POS,
                 glam::Vec3::new(0.0, 0.0, 10.0),
                 glam::vec3(0.0, 1.0, 0.0),
             )
             .into(),
-            eye_to_clip: glam::Mat4::perspective_rh_gl(
+            eye_to_clip: glam::camera::rh::proj::opengl::perspective(
                 std::f32::consts::PI / 2.0,
                 SCREEN_WIDTH as f32 / SCREEN_HEIGHT as f32,
                 1.0,
@@ -334,13 +334,13 @@ impl Light<Gl> {
 
         Self {
             camera: Camera {
-                world_to_eye: glam::Mat4::look_at_rh(
+                world_to_eye: glam::camera::rh::view::look_at_mat4(
                     world_pos,
                     glam::vec3(0.0, 0.0, 0.0),
                     glam::vec3(0.0, 1.0, 0.0),
                 )
                 .into(),
-                eye_to_clip: glam::Mat4::perspective_rh_gl(
+                eye_to_clip: glam::camera::rh::proj::opengl::perspective(
                     std::f32::consts::PI / 1.5,
                     1.0,
                     10.0,

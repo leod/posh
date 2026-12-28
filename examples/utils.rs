@@ -8,56 +8,85 @@ pub fn run_demo<Demo: 'static>(
 ) {
     use wasm_bindgen::JsCast;
     use winit::{
+        application::ApplicationHandler,
         dpi::LogicalSize,
-        event::{Event, WindowEvent},
-        event_loop::EventLoop,
-        platform::web::WindowExtWebSys,
-        window::WindowBuilder,
+        event::WindowEvent,
+        event_loop::{ActiveEventLoop, EventLoop},
+        platform::web::{EventLoopExtWebSys, WindowAttributesExtWebSys, WindowExtWebSys},
+        window::{Window, WindowId},
     };
 
-    let event_loop = EventLoop::new();
+    struct App<Demo> {
+        title: String,
+        demo_new: fn(gl::Context) -> Result<Demo, gl::CreateError>,
+        demo_draw: fn(&mut Demo) -> Result<(), gl::DrawError>,
+        state: Option<(Window, Demo)>,
+    }
 
-    let window = WindowBuilder::new()
-        .with_title(&format!("posh demo: {demo_name}"))
-        .with_inner_size(LogicalSize::new(400.0, 200.0))
-        .build(&event_loop)
-        .unwrap();
+    impl<Demo> ApplicationHandler for App<Demo> {
+        fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+            if let Some((window, _)) = &self.state {
+                window.request_redraw();
+                return;
+            }
 
-    let canvas = window.canvas();
+            let attributes = Window::default_attributes()
+                .with_title(&self.title)
+                .with_inner_size(LogicalSize::new(400.0, 200.0))
+                .with_append(true);
 
-    web_sys::window()
-        .unwrap()
-        .document()
-        .unwrap()
-        .body()
-        .unwrap()
-        .append_child(&canvas)
-        .unwrap();
+            let window = event_loop.create_window(attributes).unwrap();
 
-    let webgl2_context = window
-        .canvas()
-        .get_context("webgl2")
-        .unwrap()
-        .unwrap()
-        .dyn_into::<web_sys::WebGl2RenderingContext>()
-        .unwrap();
-    let gl = glow::Context::from_webgl2_context(webgl2_context);
-    let gl = gl::Context::new(gl).unwrap();
+            let canvas = window.canvas().unwrap();
 
-    let mut demo = demo_new(gl).unwrap();
+            let webgl2_context = canvas
+                .get_context("webgl2")
+                .unwrap()
+                .unwrap()
+                .dyn_into::<web_sys::WebGl2RenderingContext>()
+                .unwrap();
 
-    event_loop.run(move |event, _, control_flow| match event {
-        Event::WindowEvent {
-            event: WindowEvent::CloseRequested,
-            window_id,
-        } if window_id == window.id() => control_flow.set_exit(),
-        Event::MainEventsCleared => {
+            let gl = glow::Context::from_webgl2_context(webgl2_context);
+            let gl = gl::Context::new(gl).unwrap();
+
+            let demo = (self.demo_new)(gl).unwrap();
+
             window.request_redraw();
+            self.state = Some((window, demo));
         }
-        Event::RedrawRequested(_) => {
-            demo_draw(&mut demo).unwrap();
+
+        fn window_event(
+            &mut self,
+            event_loop: &ActiveEventLoop,
+            window_id: WindowId,
+            event: WindowEvent,
+        ) {
+            let Some((window, demo)) = &mut self.state else {
+                return;
+            };
+
+            if window_id != window.id() {
+                return;
+            }
+
+            match event {
+                WindowEvent::CloseRequested => event_loop.exit(),
+                WindowEvent::RedrawRequested => {
+                    (self.demo_draw)(demo).unwrap();
+                    window.request_redraw();
+                }
+                _ => (),
+            }
         }
-        _ => (),
+    }
+
+    let event_loop = EventLoop::new().unwrap();
+
+    event_loop.spawn_app(App {
+        title: format!("posh demo: {demo_name}"),
+        demo_new,
+        demo_draw,
+        state: None,
     });
 }
 

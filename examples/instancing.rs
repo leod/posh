@@ -112,13 +112,13 @@ pub async fn run() {
 impl Default for Camera<Gl> {
     fn default() -> Self {
         Self {
-            world_to_view: glam::Mat4::look_at_rh(
+            world_to_view: glam::camera::rh::view::look_at_mat4(
                 glam::Vec3::new(-20.0, -20.0, -20.0),
                 glam::Vec3::ZERO,
                 glam::Vec3::NEG_Y,
             )
             .into(),
-            view_to_screen: glam::Mat4::perspective_rh_gl(
+            view_to_screen: glam::camera::rh::proj::opengl::perspective(
                 std::f32::consts::PI / 2.0,
                 WIDTH as f32 / HEIGHT as f32,
                 1.0,

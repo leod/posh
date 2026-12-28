@@ -165,6 +165,7 @@ pub fn specialize_field_types(
             i.qself = Some(QSelf {
                 lt_token: Token![<](first_segment.span()),
                 ty: Box::new(Type::Path(TypePath {
+                    attrs: Vec::new(),
                     qself: None,
                     path: self.domain.clone(),
                 })),
