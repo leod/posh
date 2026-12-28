@@ -315,7 +315,7 @@ impl ContextShared {
 
     fn bind_draw_fbo(&self, yes: bool) {
         if yes != self.is_draw_fbo_bound.get() {
-            let fbo = Some(self.draw_fbo).filter(|_| yes);
+            let fbo = yes.then_some(self.draw_fbo);
 
             unsafe { self.gl.bind_framebuffer(glow::FRAMEBUFFER, fbo) };
 
