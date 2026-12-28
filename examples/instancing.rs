@@ -1,7 +1,4 @@
-use std::{
-    fs::File,
-    io::{BufRead, BufReader},
-};
+mod utils;
 
 use posh::{gl, sl, Block, BlockDom, Gl, Sl, VsDom, VsInterface};
 
@@ -71,7 +68,7 @@ impl Demo {
         })
     }
 
-    pub fn draw(&self) -> Result<(), gl::DrawError> {
+    pub fn draw(&mut self) -> Result<(), gl::DrawError> {
         self.gl.clear(
             gl::Framebuffer::default(),
             gl::ClearParams {
@@ -95,43 +92,19 @@ impl Demo {
     }
 }
 
-// SDL glue
+// Platform glue
 
 fn main() {
-    let sdl = sdl2::init().unwrap();
-    let video = sdl.video().unwrap();
+    utils::run_demo("Instancing", Demo::new, Demo::draw);
+}
 
-    let gl_attr = video.gl_attr();
-    gl_attr.set_context_profile(sdl2::video::GLProfile::GLES);
-    gl_attr.set_context_version(3, 0);
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen(start)]
+pub async fn run() {
+    utils::init_wasm().await;
 
-    let window = video
-        .window("Teapot instancing", 1024, 768)
-        .opengl()
-        .build()
-        .unwrap();
-
-    let _gl_context = window.gl_create_context().unwrap();
-    let gl = unsafe {
-        glow::Context::from_loader_function(|s| video.gl_get_proc_address(s) as *const _)
-    };
-    let gl = gl::Context::new(gl).unwrap();
-    let demo = Demo::new(gl).unwrap();
-
-    let mut event_loop = sdl.event_pump().unwrap();
-
-    loop {
-        for event in event_loop.poll_iter() {
-            use sdl2::event::Event::*;
-
-            if matches!(event, Quit { .. }) {
-                return;
-            }
-        }
-
-        demo.draw().unwrap();
-        window.gl_swap_window();
-    }
+    #[allow(clippy::main_recursion)]
+    main();
 }
 
 // Scene data
@@ -176,11 +149,9 @@ fn instances(_time: f32) -> Vec<Instance<Gl>> {
 }
 
 fn teapot_positions() -> Vec<gl::Vec3> {
-    let file = File::open("examples/resources/teapot.csv").expect("Could not find teapot.csv");
-    BufReader::new(file)
+    include_str!("resources/teapot.csv")
         .lines()
         .map(|line| {
-            let line = line.unwrap();
             let cols = line.split(",").collect::<Vec<_>>();
             assert_eq!(cols.len(), 3);
 
