@@ -28,8 +28,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libsdl2-dev
 
-      - run: cargo build --verbose
-      - run: cargo test --verbose
+      - run: cargo build
+      - run: cargo test
 
   wasm:
     name: WebAssembly
@@ -39,5 +39,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup target add wasm32-unknown-unknown
-      - run: cargo build --verbose
-      - run: cargo build --examples --verbose
+      - run: cargo build
+      - run: cargo build --examples
