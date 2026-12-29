@@ -29,8 +29,6 @@ macro_rules! scalar_physical {
     };
 }
 
-pub(crate) use scalar_physical;
-
 // The built-in type of a scalar.
 macro_rules! scalar_built_in_type {
     (F32) => {

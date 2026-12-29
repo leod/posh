@@ -5,7 +5,7 @@ mod utils;
 
 use std::f32::consts::TAU;
 
-use instant::Instant;
+use web_time::Instant;
 
 use posh::{gl, sl, Block, BlockDom, Gl, Sl, ToSl};
 

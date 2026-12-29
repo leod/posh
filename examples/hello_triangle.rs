@@ -1,6 +1,6 @@
 mod utils;
 
-use instant::Instant;
+use web_time::Instant;
 
 use posh::{gl, sl, Block, BlockDom, Gl, Sl};
 

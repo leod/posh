@@ -1,6 +1,6 @@
 mod utils;
 
-use instant::Instant;
+use web_time::Instant;
 
 use posh::{gl, sl, Block, BlockDom, FsDom, FsInterface, Gl, Sl, Uniform, UniformDom};
 
@@ -249,7 +249,7 @@ impl Globals<Gl> {
     fn new(time: f32) -> Self {
         Self {
             world_to_view: glam::Mat4::from_translation(glam::Vec3::new(0.0, 0.0, -3.0)).into(),
-            view_to_screen: glam::Mat4::perspective_rh_gl(
+            view_to_screen: glam::camera::rh::proj::opengl::perspective(
                 std::f32::consts::PI / 2.0,
                 WIDTH as f32 / HEIGHT as f32,
                 1.0,
