@@ -10,7 +10,7 @@ use super::{Block, BlockDom};
 #[sealed]
 pub trait VsDom: BlockDom {
     /// A vertex block field.
-    type Block<B: Block<Sl>>: VertexField<Self>;
+    type Block<B: Block<Sl>>: VertexField<Self> + VsInterface<Self>;
 }
 
 #[sealed]

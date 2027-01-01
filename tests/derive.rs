@@ -268,3 +268,76 @@ fn test_more_types() {
         "#]],
     );
 }
+
+#[test]
+fn test_nested_interfaces() {
+    #[derive(VsInterface)]
+    struct Input<D: VsDom> {
+        mesh: MyVsInterface<D>,
+        offset: D::Block<sl::Vec4>,
+    }
+
+    impl Copy for Input<Sl> {}
+
+    impl Clone for Input<Sl> {
+        fn clone(&self) -> Self {
+            *self
+        }
+    }
+
+    #[derive(Clone, FsInterface)]
+    struct Output<D: FsDom> {
+        surface: MyFsInterface<D>,
+        extra: D::ColorAttachment<sl::Vec4>,
+    }
+
+    impl Copy for Output<Sl> {}
+
+    fn vertex_shader(_: (), input: Input<Sl>) -> sl::Vec4 {
+        input.mesh.color + input.offset
+    }
+
+    fn fragment_shader(_: ()) -> Output<Sl> {
+        Output {
+            surface: MyFsInterface {
+                albedo: sl::Vec4::ZERO,
+                normal: sl::Vec3::Z,
+                glow: sl::F32::ONE,
+            },
+            extra: sl::Vec4::ONE,
+        }
+    }
+
+    let def = transpile_to_program_def::<(), _, _, _, _>(vertex_shader, fragment_shader);
+    let names: Vec<_> = def
+        .vertex_block_defs
+        .iter()
+        .map(|block| block.attributes[0].name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "vertex_input_mesh_world_pos",
+            "vertex_input_mesh_color",
+            "vertex_input_mesh_block_scale",
+            "vertex_input_offset",
+        ]
+    );
+    assert!(def
+        .vertex_shader_source
+        .contains("gl_Position = (vertex_input_mesh_color + vertex_input_offset);"));
+    let outputs: Vec<_> = def
+        .fragment_shader_source
+        .lines()
+        .filter(|line| line.starts_with("layout(location"))
+        .collect();
+    assert_eq!(
+        outputs,
+        [
+            "layout(location = 0) out vec4 fragment_output_surface_albedo;",
+            "layout(location = 1) out vec3 fragment_output_surface_normal;",
+            "layout(location = 2) out float fragment_output_surface_glow;",
+            "layout(location = 3) out vec4 fragment_output_extra;",
+        ]
+    );
+}
