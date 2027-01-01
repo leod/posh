@@ -57,9 +57,10 @@ pub fn derive(input: DeriveInput) -> Result<TokenStream> {
                 visitor: &mut impl ::posh::internal::FragmentVisitor<'a, #generics_view_type>,
             ) {
                 #(
-                    visitor.accept(
-                        &::posh::internal::join_ident_path(path, #field_strings),
+                    ::posh::FsInterface::<#generics_view_type>::visit(
                         &self.#field_idents,
+                        &::posh::internal::join_ident_path(path, #field_strings),
+                        visitor,
                     );
                 )*
             }

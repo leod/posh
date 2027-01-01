@@ -57,9 +57,10 @@ pub fn derive(input: DeriveInput) -> Result<TokenStream> {
                 visitor: &mut impl ::posh::internal::VertexVisitor<'a, #generics_view_type>,
             ) {
                 #(
-                    visitor.accept(
-                        &::posh::internal::join_ident_path(path, #field_strings),
+                    ::posh::VsInterface::<#generics_view_type>::visit(
                         &self.#field_idents,
+                        &::posh::internal::join_ident_path(path, #field_strings),
+                        visitor,
                     );
                 )*
             }
@@ -71,7 +72,7 @@ pub fn derive(input: DeriveInput) -> Result<TokenStream> {
                             <
                                 #field_types
                                 as
-                                ::posh::internal::VertexField<#generics_view_type>
+                                ::posh::VsInterface<#generics_view_type>
                             >::shader_input(
                                 &::posh::internal::join_ident_path(path, #field_strings),
                             ),
@@ -125,12 +126,12 @@ pub fn derive(input: DeriveInput) -> Result<TokenStream> {
         }
 
 
-        // Check that all field types implement `VertexField<D>`.
+        // Check that all field types implement `VsInterface<D>`.
         const _: fn() = || {
             fn check_field<D, T>()
             where
                 D: ::posh::VsDom,
-                T: ::posh::internal::VertexField<D>,
+                T: ::posh::VsInterface<D>,
             {}
 
             fn check_struct #impl_generics(value: &#ident #ty_generics) #where_clause {
